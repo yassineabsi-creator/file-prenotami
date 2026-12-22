@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Aucune connexion réseau possible depuis cette page, hors ses propres fichiers. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>File Prenot@Mi</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div id="sim-banner" role="status" hidden>
+  <strong>Simulation en cours.</strong> Rien n'est enregistré.
+  <button type="button" id="sim-stop">Arrêter</button>
+</div>
+
+<header>
+  <h1>File de préparation Prenot@Mi</h1>
+  <p>Dichiarazione di Valore. Vos informations prêtes à copier à 00:00 ; la connexion et la réservation restent entre vos mains.</p>
+</header>
+
+<main>
+  <section class="clock" aria-labelledby="clock-title">
+    <h2 id="clock-title">Temps restant avant 00:00</h2>
+    <p id="countdown" role="timer">--:--:--</p>
+    <p id="target"></p>
+    <label for="tz">Fuseau horaire</label>
+    <select id="tz"></select>
+    <p id="equiv" class="hint"></p>
+
+    <h3>Alertes</h3>
+    <p id="alert-state"></p>
+    <button type="button" id="enable">Activer et tester</button>
+    <label class="check"><input type="checkbox" id="awake"> Garder l'écran allumé</label>
+    <p id="awake-msg" class="hint" role="status"></p>
+
+    <h3>Essayer le passage à 00:00</h3>
+    <div class="actions">
+      <button type="button" id="sim-10">Simuler dans 10 s</button>
+      <button type="button" id="sim-now">Aperçu immédiat</button>
+    </div>
+    <p class="hint">Travaille sur une copie : vos fiches ne changent pas.</p>
+  </section>
+
+  <div id="work">
+    <section aria-labelledby="queue-title">
+      <div class="row"><h2 id="queue-title">File</h2><span id="count" class="hint"></span></div>
+      <p id="empty">Aucune fiche. Ajoutez la première avec le formulaire ci-dessous.</p>
+      <ul id="queue"></ul>
+    </section>
+
+    <section aria-labelledby="form-title">
+      <h2 id="form-title">Nouvelle fiche</h2>
+      <form id="fiche-form" autocomplete="off">
+        <label>Numéro de passeport
+          <input type="text" name="passport" required maxlength="20" autocapitalize="characters" spellcheck="false">
+        </label>
+        <label>Donnée complémentaire
+          <textarea name="extra" rows="2" maxlength="500" placeholder="Motif ou précision, ex. Dichiarazione di Valore, diplôme d'ingénieur"></textarea>
+        </label>
+        <p class="hint">N'inscrivez jamais de mot de passe ni d'identifiant de connexion.</p>
+        <fieldset>
+          <legend>Prérequis vérifiés</legend>
+          <div id="prereqs"></div>
+          <p class="hint">La fiche ne passe à PRÊT que si tout est coché. Cochez aussi ce qui ne vous concerne pas. La liste officielle est celle de votre consulat.</p>
+        </fieldset>
+        <label class="check"><input type="checkbox" name="anyDate" checked> Valable toute date (sans expiration)</label>
+        <div id="date-row" hidden>
+          <label>PRÊT à 00:00 le <input type="date" name="targetDate"></label>
+        </div>
+        <div class="actions">
+          <button id="submit" class="primary">Ajouter à la file</button>
+          <button type="button" id="cancel" hidden>Annuler</button>
+        </div>
+        <p id="form-msg" role="status"></p>
+      </form>
+    </section>
+  </div>
+
+  <section id="backup" aria-labelledby="backup-title">
+    <h2 id="backup-title">Sauvegarde</h2>
+    <p class="hint">Dans ce navigateur, les fiches sont enregistrées <strong>en clair</strong>. Le fichier exporté, lui, est chiffré. N'utilisez pas un ordinateur partagé.</p>
+    <div class="cols">
+      <label>Phrase secrète <input type="password" id="pass" autocomplete="new-password"></label>
+      <label>Confirmation (export) <input type="password" id="pass2" autocomplete="new-password"></label>
+    </div>
+    <button type="button" id="export">Exporter (chiffré)</button>
+    <div class="import">
+      <label>Fichier à importer <input type="file" id="file" accept=".json,application/json"></label>
+      <button type="button" id="import">Importer</button>
+    </div>
+    <p id="backup-msg" role="status"></p>
+    <details>
+      <summary>Tout effacer</summary>
+      <p class="hint">Supprime les fiches et l'historique de ce navigateur, sans retour possible.</p>
+      <div class="import">
+        <label>Tapez EFFACER pour confirmer <input type="text" id="wipe-word" autocomplete="off"></label>
+        <button type="button" id="wipe" class="danger" disabled>Tout effacer</button>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p>Cette page ne se connecte pas à Prenot@Mi, ne remplit et ne soumet rien, et ne contourne aucun CAPTCHA. Elle doit rester ouverte, appareil éveillé, pour alerter à l'heure.</p>
+</footer>
+
+<dialog id="ready-dialog" aria-labelledby="ready-title">
+  <p id="ready-sim" class="tag" hidden>Simulation</p>
+  <h2 id="ready-title">PRÊT</h2>
+  <p id="ready-late" hidden></p>
+  <div id="ready-list"></div>
+  <div class="actions end">
+    <a class="button primary" href="https://prenotami.esteri.it/" target="_blank" rel="noopener noreferrer">Ouvrir Prenot@Mi</a>
+    <button type="button" id="ready-mute">Couper le son</button>
+    <button type="button" id="ready-close">Fermer</button>
+  </div>
+</dialog>
+</body>
+</html>
